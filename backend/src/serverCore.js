@@ -27,6 +27,7 @@ import { initPrayerSessionSocket } from "./sockets/prayerSession.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { requestContext } from "./middleware/requestContext.js";
 import { createRateLimiter } from "./middleware/rateLimit.js";
+import { blockAiCrawlers } from "./middleware/aiCrawlerBlock.js";
 import { runDailyPanchangJob } from "./jobs/panchangJob.js";
 import { runWaitlistJob } from "./jobs/waitlistJob.js";
 
@@ -110,6 +111,7 @@ export function createBackendApp(config) {
     return corsMiddleware(req, res, next);
   });
   app.use(morgan(config.isProduction ? "combined" : "dev"));
+  app.use(blockAiCrawlers);
   app.use("/api/webhooks", webhookRoutes);
   const jsonParser = express.json({ limit: "5mb" });
   const urlencodedParser = express.urlencoded({ extended: false, limit: "2mb" });

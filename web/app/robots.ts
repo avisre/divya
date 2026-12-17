@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "../lib/env";
+import { AI_CRAWLER_AGENTS } from "../lib/aiCrawlers";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -21,6 +22,10 @@ export default function robots(): MetadataRoute.Robots {
           "/sessions",
           "/videos"
         ]
+      },
+      {
+        userAgent: AI_CRAWLER_AGENTS,
+        disallow: "/"
       }
     ],
     sitemap: `${SITE_URL}/sitemap.xml`

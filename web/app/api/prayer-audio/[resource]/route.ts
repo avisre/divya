@@ -70,7 +70,7 @@ export async function GET(
         status: 206,
         headers: {
           "Accept-Ranges": "bytes",
-          "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400",
+          "Cache-Control": "private, max-age=86400",
           "Content-Length": String(chunk.byteLength),
           "Content-Range": `bytes ${safeStart}-${safeEnd}/${fileStats.size}`,
           "Content-Type": contentType
@@ -83,7 +83,7 @@ export async function GET(
     status: 200,
     headers: {
       "Accept-Ranges": "bytes",
-      "Cache-Control": "public, max-age=604800, stale-while-revalidate=86400",
+      "Cache-Control": "private, max-age=86400",
       "Content-Length": String(fileStats.size),
       "Content-Type": contentType
     }

@@ -40,6 +40,7 @@ describe("PrayerAudioPlayer", () => {
     );
 
     expect(screen.getByLabelText(/Seek prayer audio/i)).toBeInTheDocument();
+    expect(document.querySelector("audio")).toHaveAttribute("preload", "none");
     expect(screen.getByLabelText(/Prayer audio volume/i)).toBeInTheDocument();
   });
 

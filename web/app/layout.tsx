@@ -40,6 +40,7 @@ const malayalamFont = Noto_Serif_Malayalam({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  robots: { index: false, follow: false, nocache: true, noimageindex: true },
   title: {
     default: "Prarthana | Hindu prayer app for families abroad",
     template: "%s | Prarthana"

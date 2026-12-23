@@ -27,7 +27,7 @@ import { initPrayerSessionSocket } from "./sockets/prayerSession.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { requestContext } from "./middleware/requestContext.js";
 import { createRateLimiter } from "./middleware/rateLimit.js";
-import { blockAiCrawlers } from "./middleware/aiCrawlerBlock.js";
+import { blockAiCrawlers, requirePrayerAudioPlayer } from "./middleware/aiCrawlerBlock.js";
 import { runDailyPanchangJob } from "./jobs/panchangJob.js";
 import { runWaitlistJob } from "./jobs/waitlistJob.js";
 
@@ -102,6 +102,11 @@ export function createBackendApp(config) {
       crossOriginResourcePolicy: { policy: "cross-origin" }
     })
   );
+  app.use(morgan(config.isProduction ? "combined" : "dev"));
+  app.use(blockAiCrawlers);
+  app.use("/api/prayer-audio", requirePrayerAudioPlayer, createRateLimiter({
+    key: "prayer-audio", windowMs: 60_000, max: 60, includeUser: false
+  }));
   app.use(compression());
   const corsMiddleware = cors(createCorsOptions(config));
   app.use((req, res, next) => {
@@ -110,8 +115,6 @@ export function createBackendApp(config) {
     }
     return corsMiddleware(req, res, next);
   });
-  app.use(morgan(config.isProduction ? "combined" : "dev"));
-  app.use(blockAiCrawlers);
   app.use("/api/webhooks", webhookRoutes);
   const jsonParser = express.json({ limit: "5mb" });
   const urlencodedParser = express.urlencoded({ extended: false, limit: "2mb" });

@@ -357,7 +357,7 @@ export function PrayerAudioPlayer({
     <div className="prayer-audio-player" role="group" aria-label={`${title} audio player`}>
       <audio
         ref={audioRef}
-        preload="auto"
+        preload="none"
         playsInline
         controls={showNativeControls}
         className={cn(

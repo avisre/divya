@@ -1,14 +1,4 @@
-// Refuses AI training crawlers and bulk scrapers with a 403 before any page is
-// rendered or any API route runs. robots.txt (web/app/robots.ts) names the same
-// agents, but it is only a request a crawler can ignore. On 2026-12-17 GPTBot
-// crawled ~1,000 pages in 18 minutes (~100 MB of Render bandwidth in one hour).
-//
-// AI search indexers (OAI-SearchBot, PerplexityBot, Claude-SearchBot) and
-// assistants fetching a page for a user (ChatGPT-User, Claude-User) are NOT
-// listed, so AI answers can still find and cite the site. Neither are search
-// engines or link-preview fetchers (Googlebot, Bingbot, facebookexternalhit).
-//
-// web/tests/ai-crawler-policy.test.ts keeps this list and robots.ts in sync.
+// Praarthana refuses automated crawling across its website and API.
 export const AI_CRAWLER_AGENTS = [
   "GPTBot",
   "ClaudeBot",
@@ -65,21 +55,103 @@ export const AI_CRAWLER_AGENTS = [
   "ApifyWebsiteContentCrawler",
   "MyCentralAIScraperBot",
   "Crawlspace",
-  "Panscient"
+  "Panscient",
+  "Googlebot",
+  "GoogleOther",
+  "Bingbot",
+  "BingPreview",
+  "Applebot",
+  "DuckDuckBot",
+  "YandexBot",
+  "Baiduspider",
+  "Yahoo! Slurp",
+  "Qwantbot",
+  "MojeekBot",
+  "PetalBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "OpenAI",
+  "Claude-SearchBot",
+  "Claude-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "meta-webindexer",
+  "meta-externalfetcher",
+  "meta-externalads",
+  "facebookexternalhit",
+  "Facebot",
+  "HatchFeed",
+  "ExaSearchBot",
+  "ShapBot",
+  "AhrefsBot",
+  "SemrushBot",
+  "MJ12bot",
+  "DotBot",
+  "DataForSeoBot",
+  "HeadlessChrome",
+  "Playwright",
+  "Puppeteer",
+  "Selenium",
+  "python-requests",
+  "python-httpx",
+  "curl/",
+  "Wget/",
+  "Go-http-client",
+  "Codex",
+  "MCPRadarBot",
+  "Glama"
 ];
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const AI_CRAWLER_RE = new RegExp(AI_CRAWLER_AGENTS.map(escapeRegExp).join("|"), "i");
 
+// Catch newly named bots and common automation libraries as well.
+const AUTOMATION_RE = /bot|crawler|spider|scraper|headless|phantomjs|lighthouse|python[- ]|httpx|aiohttp|libwww-perl/i;
+
 export function isAiCrawler(userAgent) {
-  return AI_CRAWLER_RE.test(String(userAgent || ""));
+  const agent = String(userAgent || "").trim();
+  return !agent || AI_CRAWLER_RE.test(agent) || AUTOMATION_RE.test(agent);
 }
 
 export function blockAiCrawlers(req, res, next) {
-  // robots.txt stays readable so a crawler can see that it is refused.
-  if (req.path === "/robots.txt" || !isAiCrawler(req.headers["user-agent"])) {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet, noimageindex");
+  const path = req.path.toLowerCase();
+  // The small robots response and operational health probes must stay available.
+  if (path === "/robots.txt" || ["/health", "/health/live", "/health/ready"].includes(path)) {
     return next();
   }
-  res.setHeader("Cache-Control", "no-store");
-  return res.status(403).type("text/plain").send("Automated access by AI crawlers is not permitted.");
+
+  const agent = String(req.headers["user-agent"] || "");
+  // Node is used by our own Next server to call the backend API.
+  const nonBrowserPageClient = /^(?:node|undici|okhttp(?:\/.*)?)$/i.test(agent)
+    && !path.startsWith("/api/");
+
+  if (isAiCrawler(agent) || nonBrowserPageClient) {
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.status(403).type("text/plain").send("Automated access is not permitted.");
+  }
+
+  return next();
+}
+
+// Only accept bundled audio as a same-origin media request from our player.
+// Older browsers may omit Fetch Metadata, so use the prayer page referrer.
+export function requirePrayerAudioPlayer(req, res, next) {
+  const site = req.headers["sec-fetch-site"];
+  const destination = req.headers["sec-fetch-dest"];
+  let allowed = site === "same-origin" && destination === "audio";
+  if (!site && !destination) {
+    try {
+      const referrer = new URL(req.headers.referer || "");
+      allowed = referrer.host.toLowerCase() === String(req.headers.host || "").toLowerCase()
+        && referrer.pathname.startsWith("/prayers/");
+    } catch {
+      allowed = false;
+    }
+  }
+  if (!allowed) {
+    res.setHeader("Cache-Control", "private, no-store");
+    return res.status(403).type("text/plain").send("Play prayer audio from the prayer page.");
+  }
+  return next();
 }
